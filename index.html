@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="description" content="Simple guides and free calculators for loans, credit cards, investing and insurance.">
+<title>Loan Tool</title>
+<style>
+/* VOICE: calm, minimal, phone-first — same feel as the existing finance-27 page.
+   IDEA: an app-like reader: one narrow column, list rows you tap, a bottom tab bar.
+   PICTURE: the live EMI result shown large on the home screen.
+   COLOUR and TYPE: navy #0f172a ground, slate cards, one cyan accent like the existing buttons; system sans.
+   LAYOUT: max 480px column, sticky top bar, fixed bottom tabs, soft fade between screens. */
+:root{--bg:#0f172a;--card:#172238;--card2:#1e2a44;--line:#26334f;--ink:#e8edf5;--mut:#93a1b8;--ac:#06b6d4;--acd:#0891b2;--pk:#f472b6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;scroll-padding-top:64px;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.col{max-width:480px;margin:0 auto;padding:0 16px}
+/* top bar */
+.top{position:sticky;top:0;z-index:40;background:rgba(15,23,42,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.top .col{display:flex;align-items:center;gap:10px;height:56px}
+.logo{font-weight:700;font-size:17px;flex:1;display:flex;align-items:center;gap:8px}
+.logo i{width:26px;height:26px;border-radius:8px;background:var(--ac);color:#04222a;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px}
+.ib{width:44px;height:44px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+.ib:active{background:var(--card)}
+.ib svg,.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sbox{display:none;padding:0 0 12px}#sbox.on{display:block}
+#sbox input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+#sres a{display:block;padding:12px 4px;border-bottom:1px solid var(--line);font-size:15px}#sres small{display:block;color:var(--mut);font-size:13px}
+/* bottom tabs */
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:40;background:rgba(15,23,42,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .col{display:grid;grid-template-columns:repeat(5,1fr);height:62px}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mut)}
+.tabs a.on{color:var(--ac)}
+/* screen + motion */
+#app{animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#app{animation:none}html{scroll-behavior:auto}}
+.sec{margin:22px 0}
+h1{font-size:26px;line-height:1.2;margin:18px 0 8px;text-wrap:balance}
+h2{font-size:19px;line-height:1.3;margin:26px 0 8px}
+.sub{color:var(--mut);margin:0 0 6px;font-size:15px}
+.lbl{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600}
+/* ad + banner like existing */
+.adt{text-align:center;font-size:11px;color:var(--mut);margin:14px 0 4px}
+.ad{min-height:250px;border-radius:12px;background:var(--card);border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px}
+.ad.s{min-height:100px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+.box b{display:block;font-size:16px;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:10px;background:var(--ac);color:#04222a;font-weight:700;border:0;cursor:pointer;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.g{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+/* list rows */
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);min-height:60px;transition:background .15s}
+.row:last-child{border-bottom:0}.row:active{background:var(--card2)}
+.row .tx{flex:1}.row b{display:block;font-size:15px;font-weight:600;line-height:1.35}.row small{color:var(--mut);font-size:13px}
+.row .ic{width:38px;height:38px;border-radius:10px;background:var(--card2);display:grid;place-items:center;font-weight:800;color:var(--ac);flex:none;font-size:15px}
+.row .ar{color:var(--mut);font-size:18px}
+/* calculator */
+.calc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.calc .out{font-size:13px;color:var(--mut)}
+.big{font-size:38px;font-weight:800;line-height:1.1;color:var(--ac);white-space:nowrap;margin:2px 0 10px}
+.fld{margin-top:14px}
+.fld .h{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}.fld .h b{color:var(--ink);white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--ac);height:36px;margin:0}
+.bar{height:8px;border-radius:9px;background:var(--pk);overflow:hidden;display:flex;margin-top:14px}.bar i{background:var(--ac)}
+.kv{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.kv div{background:var(--card2);border-radius:10px;padding:8px 10px}.kv small{display:block;font-size:12px;color:var(--mut)}.kv b{font-size:14px;white-space:nowrap}
+/* article */
+.crumb{font-size:13px;color:var(--mut);margin-top:14px}.crumb a{color:var(--ac)}
+.meta{font-size:13px;color:var(--mut)}
+.prose{font-size:16px;color:#d5dceb}.prose p{margin:0 0 12px}.prose ul,.prose ol{padding-left:20px;margin:0 0 12px}.prose li{margin-bottom:6px}.prose b{color:var(--ink)}.prose a{color:var(--ac);text-decoration:underline}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin:10px 0 16px}
+summary{cursor:pointer;font-weight:600;font-size:15px;padding:13px 0;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::after{content:"+";color:var(--ac);font-size:18px}details[open] summary::after{content:"–"}
+summary::-webkit-details-marker{display:none}
+details p,details a{font-size:15px;color:#cbd5e1;margin:0 0 12px}
+.toc a{display:block;padding:9px 0;border-top:1px solid var(--line);color:var(--ac);font-size:15px}
+.note{font-size:13px;color:var(--mut);background:var(--card);border-radius:12px;padding:12px 14px;margin-top:18px}
+.next{display:flex;align-items:center;gap:12px;background:var(--acd);color:#fff;border-radius:14px;padding:16px;margin-top:18px}
+.next small{display:block;opacity:.85;font-size:12px}.next b{font-size:16px;line-height:1.3}.next span{font-size:22px;margin-left:auto}
+/* quiz */
+.opt{display:block;width:100%;text-align:left;min-height:50px;margin:8px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);cursor:pointer;transition:background .15s}
+.opt.ok{background:#06b6d433;border-color:var(--ac)}.opt.no{background:#f472b633;border-color:var(--pk)}
+.qbar{height:5px;background:var(--line);border-radius:9px;margin-bottom:14px}.qbar i{display:block;height:100%;background:var(--ac);border-radius:9px;transition:width .3s}
+footer{text-align:center;font-size:14px;padding:24px 0 8px}
+footer a{display:block;color:var(--ac);padding:6px 0}
+footer p{color:var(--mut);font-size:12px}
+
+/* home v3 */
+.hi{margin-top:16px;padding:20px 18px;border-radius:20px;background:radial-gradient(120% 140% at 100% 0%,#2563eb 0%,#0e7490 45%,#0f2a44 100%);position:relative;overflow:hidden}
+.hi::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:#ffffff14}
+.hi .hey{margin:0;font-size:14px;color:#cdeffd}.hi h1{color:#fff;margin:4px 0 14px;font-size:24px}
+.fs{width:100%;height:48px;border-radius:14px;border:0;background:#fff;color:#475569;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:15px;cursor:pointer;position:relative;z-index:1}
+.fs svg{width:20px;height:20px;stroke:#0891b2;fill:none;stroke-width:2.2;stroke-linecap:round}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tile{border-radius:18px;padding:14px;min-height:118px;display:flex;flex-direction:column;color:#fff;box-shadow:0 8px 20px #0005;transition:transform .12s}
+.tile:active,.hc:active,.qt:active,.tip:active,.tl a:active{transform:scale(.97)}
+.ti{width:38px;height:38px;border-radius:12px;background:#ffffff33;display:grid;place-items:center;font-weight:800;margin-bottom:auto}
+.tile b{font-size:17px;margin-top:12px}.tile small{font-size:13px;opacity:.9}
+.sh{display:flex;justify-content:space-between;align-items:baseline}.sh a{color:var(--ac);font-size:13px;font-weight:600}
+.hs{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+.hc{flex:0 0 72%;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px;min-height:170px;transition:transform .12s}
+.hb{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800}
+.hc small{color:var(--mut);font-size:12px}.hc b{font-size:15px;line-height:1.35}.go{color:var(--ac);font-size:13px;font-weight:700;margin-top:auto}
+.tip{display:flex;flex-direction:column;gap:6px;margin:22px 0;padding:16px;border-radius:16px;background:#1b2440;border:1px solid #3b3f74}
+.pill{align-self:flex-start;font-size:12px;font-weight:700;background:#fbbf24;color:#3b2500;border-radius:99px;padding:3px 10px}.tip b{font-size:16px;line-height:1.4}
+.qt{display:flex;align-items:center;gap:12px;margin:22px 0;padding:18px 16px;border-radius:18px;background:linear-gradient(135deg,#db2777,#f59e0b);color:#fff;transition:transform .12s}
+.qt small{font-size:12px;opacity:.9}.qt b{display:block;font-size:19px;line-height:1.25}.qt span{font-size:13px;opacity:.95}
+.qt .play{margin-left:auto;background:#fff;color:#be185d;font-weight:800;border-radius:12px;padding:10px 16px;font-size:15px;opacity:1}
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tl a{border-radius:16px;padding:14px 12px;color:#fff;min-height:84px;display:flex;flex-direction:column;justify-content:flex-end;transition:transform .12s}.tl b{font-size:18px}.tl small{font-size:12px;opacity:.9}
+.tabs a.on svg{stroke-width:2.4}
+
+.hs2{color:#dff6fd;font-size:14px;margin:-6px 0 14px;position:relative;z-index:1}
+.cta{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;background:#fff;color:#0e7490;font-weight:800;font-size:16px;animation:pulse 2.4s ease-in-out infinite}
+.cta span{font-size:20px}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #ffffff55}50%{box-shadow:0 0 0 8px #ffffff00}}
+.trust{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:#dff6fd;position:relative;z-index:1}
+.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cg a{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 10px}.cg b{display:block;font-size:14px;line-height:1.25}.cg small{color:var(--mut);font-size:12px}
+.tabs a.mid span{width:42px;height:42px;border-radius:14px;background:var(--ac);color:#04222a;display:grid;place-items:center;margin-top:-18px;box-shadow:0 6px 16px #06b6d455}
+.tabs a.mid{color:var(--ink)}.tabs a.mid svg{stroke-width:2.6}
+.ic.bi{background:#e8edf5;color:#0f172a;font-size:13px}.bh .ic{border-radius:16px;display:grid;place-items:center;font-weight:800;flex:none}.big2{width:56px!important;height:56px!important;font-size:18px!important;border-radius:16px}
+.bh{display:flex;gap:14px;align-items:center;margin:14px 0 10px}
+.chips2{display:flex;flex-wrap:wrap;gap:8px}.chips2 span{background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px}
+.wh{display:flex;align-items:center;gap:10px;margin-top:10px}
+.wo{display:flex;justify-content:space-between;align-items:center;font-weight:600}.wo span{color:var(--mut)}
+.h2r{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.ld{text-align:center;padding:40px 0 10px}.ld b{display:block;font-size:18px;margin-top:16px}
+.spin{width:54px;height:54px;margin:0 auto;border-radius:50%;border:5px solid var(--line);border-top-color:var(--ac);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.res2{margin-top:14px;padding:18px;border-radius:20px;background:radial-gradient(120% 140% at 100% 0%,#1d4ed8 0%,#0e7490 50%,#0f2a44 100%)}
+.res2 .hey{margin:0;color:#cdeffd;font-size:13px}.res2 h1{color:#fff;margin:4px 0 14px;font-size:22px}
+.mtr .mt{height:12px;border-radius:9px;background:#ffffff26;overflow:hidden}.mtr .mt i{display:block;height:100%;border-radius:9px;transition:width .8s}
+.mtr .sh{margin-top:6px;font-size:14px;color:#dff6fd}.mtr b{font-size:16px}
+.res2 .kv div{background:#0f172a66}
+@media(prefers-reduced-motion:reduce){.cta,.spin{animation:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="col"><a class="logo" href="#home"><i>₹</i>Loan Tool</a>
+<button class="ib" id="sbtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
+<div class="col" id="sbox"><input id="q" type="search" placeholder="Search loans, cards, SIP…" autocomplete="off" aria-label="Search"><div id="sres"></div></div></header>
+<main id="app" class="col"></main>
+<div class="col"><footer><a href="#affiliate">Affiliate Disclosure &amp; Terms</a><a href="#terms">Terms of Use</a><a href="#privacy">Privacy Policy</a><p>© 2026 Loan Tool · Loan Tool is not a lender. Information and estimates only, not financial advice.</p></footer></div>
+<nav class="tabs"><div class="col" id="tabs">
+<a href="#home" data-t="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+<a href="#banks" data-t="banks"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>Banks</a>
+<a href="#find" data-t="find" class="mid"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Find Loan</a>
+<a href="#tools" data-t="tools"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>Tools</a>
+<a href="#topics" data-t="topics"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Guides</a>
+</div></nav>
+<script>
+{
+const CATS=[
+ {id:'loans',name:'Loans',col:'#00a86b',desc:'Personal, business and home loans explained — eligibility, rates and EMI.'},
+ {id:'cards',name:'Credit Cards',col:'#0b0f0d',desc:'Choose the right card, use it well and build a strong credit score.'},
+ {id:'invest',name:'Investing',col:'#00805a',desc:'SIP, FD and emergency funds — grow money step by step.'},
+ {id:'insure',name:'Insurance',col:'#c2416a',desc:'Term and health insurance basics so your family stays protected.'}
+];
+const A=[
+{id:'personal-loan',cat:'loans',t:'Personal Loan: A Complete Beginner Guide',d:'What a personal loan is, who can get one and how to keep the EMI comfortable.',min:5,
+ s:[['What is a personal loan?','<p>A personal loan is an unsecured loan — you do not pledge gold, property or any asset. Banks and NBFCs lend based on your income, job stability and credit score. You can use the money for almost anything: medical bills, a wedding, travel, home repairs or paying off costlier debt.</p>'],
+ ['Who is eligible?','<ul><li>Age usually between 21 and 60 years</li><li>Stable monthly income — salaried or self-employed</li><li>Credit score of around 700 or above improves approval chances</li><li>Basic KYC: PAN, Aadhaar, bank statements and salary slips or ITR</li></ul>'],
+ ['How interest and EMI work','<p>Your EMI depends on three things: loan amount, interest rate and tenure. A longer tenure lowers the EMI but increases total interest paid. Always compare the <b>total repayment</b>, not just the monthly figure. Try our <a href="#tool-emi">EMI calculator</a> before applying.</p>'],
+ ['Charges to check','<ul><li>Processing fee (often a percentage of the loan)</li><li>Prepayment or foreclosure charges</li><li>Late payment penalty</li><li>GST on fees</li></ul>'],
+ ['Smart tips','<ul><li>Borrow only what you need</li><li>Keep total EMIs under roughly 40% of monthly income</li><li>Do not apply with many lenders at once — each hard enquiry can dent your score</li></ul>']],
+ f:[['Can I get a personal loan without salary slips?','Self-employed applicants can usually apply with ITR and bank statements instead of salary slips.'],['Does prepaying save money?','Yes, prepaying reduces interest, but check the foreclosure fee first so the saving is real.']]},
+{id:'business-loan',cat:'loans',t:'Business Loan: Fund Your Business Growth',d:'Working capital, startup and small-business loans — documents, eligibility and tips.',min:5,
+ s:[['Types of business loans','<ul><li><b>Working capital loan</b> — for daily expenses like stock, salaries and rent</li><li><b>Term loan</b> — for expansion, machinery or a new branch</li><li><b>Secured vs unsecured</b> — secured loans need collateral and often carry lower rates</li><li><b>Government-backed schemes</b> — some schemes support small and new businesses</li></ul>'],
+ ['Eligibility basics','<p>Lenders usually look at business vintage (how long it has run), annual turnover, profit, GST filings and the owner’s credit score. A clean banking history helps a lot.</p>'],
+ ['Documents required','<ul><li>PAN and Aadhaar of the owner(s)</li><li>Business registration / GST certificate</li><li>Last 6–12 months of bank statements</li><li>ITR and financial statements for 1–2 years</li></ul>'],
+ ['Business loan vs personal loan','<p>A business loan is assessed on the business’s cash flow and is meant for business use. A personal loan is assessed on your individual income. Mixing the two can make accounting and taxes harder.</p>']],
+ f:[['Can a new startup get a business loan?','It is harder without trading history, but some lenders and schemes do fund startups with a solid plan and good personal credit.'],['Is collateral always needed?','No. Many lenders offer unsecured business loans, usually at a higher rate and smaller amount.']]},
+{id:'home-loan',cat:'loans',t:'Home Loan Basics: From Application to Keys',d:'Down payment, tenure, rate types and the documents you need for a home loan.',min:4,
+ s:[['How a home loan works','<p>A home loan is secured by the property you buy. Lenders usually fund a large share of the property value and you pay the rest as a down payment. Tenures can run up to 20–30 years.</p>'],
+ ['Fixed vs floating rate','<p>A fixed rate keeps your EMI steady. A floating rate moves with the market — it can fall or rise over time. Many borrowers pick floating for long tenures, but it is a personal choice based on risk comfort.</p>'],
+ ['Before you apply','<ul><li>Save for the down payment plus registration and stamp duty</li><li>Check the builder’s approvals and legal title</li><li>Compare processing fees and rate reset terms</li></ul>']],
+ f:[['Is a longer tenure better?','It lowers the EMI but raises the total interest. Pick the shortest tenure whose EMI you can afford comfortably.']]},
+{id:'choose-credit-card',cat:'cards',t:'How to Choose the Right Credit Card',d:'Rewards, cashback, fees and limits — pick a card that matches how you spend.',min:4,
+ s:[['Know your spending first','<p>Look at where most of your money goes: groceries, fuel, online shopping or travel. The best card is the one that rewards your biggest categories.</p>'],
+ ['Card types','<ul><li><b>Cashback</b> — simple money back on spends</li><li><b>Rewards</b> — points you redeem for vouchers or products</li><li><b>Travel</b> — air miles and lounge access</li><li><b>Lifetime free</b> — no annual fee, fewer perks</li></ul>'],
+ ['Fees to compare','<p>Joining fee, annual fee (and whether it is waived on a spend target), late fee, interest on unpaid balance and foreign currency markup.</p>']],
+ f:[['How many cards should I have?','One or two you can track easily is enough for most people. More cards means more due dates to manage.']]},
+{id:'credit-score',cat:'cards',t:'Improve Your Credit Score: 7 Habits That Work',d:'Simple, proven habits to raise your CIBIL score and get better loan offers.',min:4,
+ s:[['Why your score matters','<p>Your credit score is a three-digit number that tells lenders how reliably you repay. A higher score can mean faster approvals and lower interest rates.</p>'],
+ ['7 habits','<ol><li>Pay every bill in full and on time</li><li>Keep credit card usage below about 30% of the limit</li><li>Do not close your oldest card without reason</li><li>Avoid many loan applications in a short time</li><li>Keep a mix of secured and unsecured credit</li><li>Check your credit report regularly for errors</li><li>Never miss an EMI — set auto-debit</li></ol>'],
+ ['How long does it take?','<p>Small improvements can show in a few months of clean behaviour. Recovering from a default takes longer, so consistency is the key.</p>']],
+ f:[['Does checking my own score lower it?','No. Checking your own score is a soft enquiry and does not affect it.']]},
+{id:'card-vs-loan',cat:'cards',t:'Credit Card EMI vs Personal Loan: Which Is Cheaper?',d:'Compare the real cost of converting a purchase to EMI versus taking a loan.',min:3,
+ s:[['Credit card EMI','<p>Many cards let you convert a big purchase into EMIs. It is quick, but check the interest, processing fee and whether it blocks your card limit.</p>'],
+ ['Personal loan','<p>A personal loan may offer a lower rate for larger amounts and longer tenures, and it does not use up your card limit.</p>'],
+ ['How to decide','<p>Put both options into the <a href="#tool-emi">EMI calculator</a> with all fees included, and choose the one with the lower total repayment.</p>']],
+ f:[['What about "no-cost EMI"?','The interest is often adjusted as a discount, but processing fees and GST may still apply. Read the fine print.']]},
+{id:'sip-basics',cat:'invest',t:'SIP for Beginners: Invest a Little Every Month',d:'How a Systematic Investment Plan works and why starting early matters.',min:4,
+ s:[['What is a SIP?','<p>A SIP lets you invest a fixed amount in a mutual fund every month. You buy more units when prices are low and fewer when they are high, which averages your cost over time.</p>'],
+ ['The power of starting early','<p>Returns earn returns of their own — this is compounding. Even a small amount invested for longer can grow more than a bigger amount invested late. See it in the <a href="#tool-sip">SIP calculator</a>.</p>'],
+ ['Things to know','<ul><li>Mutual fund returns are not guaranteed and can go down</li><li>Pick funds that match your goal and time horizon</li><li>Check the expense ratio</li></ul>']],
+ f:[['Can I stop a SIP anytime?','Most SIPs can be paused or stopped, though some funds have exit loads if you redeem early.']]},
+{id:'fd-vs-sip',cat:'invest',t:'FD vs SIP: Where Should Your Money Go?',d:'Safety, returns and liquidity compared side by side.',min:3,
+ s:[['Fixed deposit','<p>An FD gives a fixed, known interest rate for a set period. It suits short-term goals and money you cannot afford to lose.</p>'],
+ ['SIP in mutual funds','<p>Equity SIPs carry market risk but have the potential for higher long-term growth. They suit goals five or more years away.</p>'],
+ ['Use both','<p>Many people keep short-term needs and emergency money in FDs and long-term goals in SIPs.</p>']],
+ f:[['Which is taxed more?','Tax rules differ and change over time. Check current rules or ask a tax professional for your case.']]},
+{id:'emergency-fund',cat:'invest',t:'Build an Emergency Fund in 6 Steps',d:'How much to save, where to keep it and how to stay disciplined.',min:3,
+ s:[['How much?','<p>A common rule is 3 to 6 months of essential expenses — rent, food, EMIs, bills and insurance premiums.</p>'],
+ ['6 steps','<ol><li>List monthly essential costs</li><li>Multiply by 3–6 to set your target</li><li>Open a separate savings account or sweep FD</li><li>Automate a monthly transfer on salary day</li><li>Top up after windfalls like bonuses</li><li>Refill it after you use it</li></ol>']],
+ f:[['Should I invest my emergency fund?','Keep it safe and easy to withdraw. Growth is less important than access.']]},
+{id:'term-insurance',cat:'insure',t:'Term Insurance: Big Cover at a Low Premium',d:'What term insurance is, how much cover you need and what to check.',min:4,
+ s:[['What is term insurance?','<p>Term insurance pays a fixed amount to your family if you pass away during the policy term. It has no maturity payout, which keeps the premium low.</p>'],
+ ['How much cover?','<p>A simple starting point is 10–15 times your annual income, plus outstanding loans. Your needs may differ.</p>'],
+ ['What to check','<ul><li>Claim settlement record of the insurer</li><li>Riders such as critical illness or accidental death</li><li>Honest disclosure of health and habits — it protects your claim</li></ul>']],
+ f:[['Is buying young cheaper?','Yes, premiums are generally lower when you are younger and healthy, and they stay fixed for the term.']]},
+{id:'health-insurance',cat:'insure',t:'Health Insurance Explained Simply',d:'Sum insured, waiting periods, cashless hospitals and family floater plans.',min:4,
+ s:[['Why you need it','<p>A single hospital stay can wipe out years of savings. Health insurance covers hospital bills so your savings stay intact.</p>'],
+ ['Key terms','<ul><li><b>Sum insured</b> — the maximum the policy pays in a year</li><li><b>Waiting period</b> — time before some illnesses are covered</li><li><b>Co-pay</b> — the share of the bill you pay</li><li><b>Family floater</b> — one cover shared by the whole family</li></ul>'],
+ ['Choosing a plan','<p>Check the network of cashless hospitals near you, room-rent limits and restoration benefits before buying.</p>']],
+ f:[['Is employer cover enough?','It ends when you leave the job and may be small, so many people keep a personal policy too.']]}
+];
+const QZ=[
+ ['A longer loan tenure usually means…',['Higher EMI, less interest','Lower EMI, more total interest','Same EMI, same interest'],1],
+ ['A good habit for credit card usage is keeping it below…',['30% of the limit','90% of the limit','Exactly 100%'],0],
+ ['Checking your own credit score…',['Lowers it a lot','Does not affect it','Closes your cards'],1],
+ ['An emergency fund should ideally cover…',['1 week of expenses','3–6 months of expenses','10 years of expenses'],1],
+ ['Term insurance pays out…',['On maturity always','If the insured passes away during the term','Only for hospital bills'],1]
+];
+const CTRY=[
+ {id:'india',n:'India',cur:'INR',loc:'en-IN',amt:[50000,10000000,50000,500000],inc:[10000,500000,5000,50000],
+  docs:['PAN card and Aadhaar for KYC','Salary slips or ITR for income proof','Last 3–6 months of bank statements','Address proof'],score:'Lenders in India usually check your CIBIL score (300–900). Around 750+ is seen as strong.'},
+ {id:'usa',n:'United States',cur:'USD',loc:'en-US',amt:[1000,1000000,1000,20000],inc:[1000,30000,250,5000],
+  docs:['Government photo ID','Social Security Number','Pay stubs, W-2s or tax returns','Bank statements'],score:'US lenders mostly use FICO scores (300–850). Around 670+ is generally considered good.'},
+ {id:'uk',n:'United Kingdom',cur:'GBP',loc:'en-GB',amt:[1000,1000000,1000,15000],inc:[1000,25000,250,3000],
+  docs:['Passport or driving licence','Proof of address','Recent payslips or SA302 tax calculations','Bank statements'],score:'UK lenders check your file with credit reference agencies such as Experian, Equifax and TransUnion.'},
+ {id:'uae',n:'UAE',cur:'AED',loc:'en-AE',amt:[5000,5000000,5000,50000],inc:[3000,100000,1000,15000],
+  docs:['Emirates ID and passport with visa','Salary certificate from employer','Bank statements','Trade licence for business loans'],score:'UAE banks check your report and score with the Al Etihad Credit Bureau (AECB).'},
+ {id:'canada',n:'Canada',cur:'CAD',loc:'en-CA',amt:[1000,1000000,1000,20000],inc:[1000,30000,250,5000],
+  docs:['Government photo ID','Proof of income (pay stubs, T4 or notice of assessment)','Proof of address','Bank statements'],score:'Canadian lenders check reports from Equifax and TransUnion (scores 300–900).'},
+ {id:'australia',n:'Australia',cur:'AUD',loc:'en-AU',amt:[1000,1500000,1000,20000],inc:[1000,30000,250,6000],
+  docs:['Photo ID (100-point identity check)','Recent payslips or tax returns','Bank statements','Details of existing debts and expenses'],score:'Australian lenders use credit reports from bureaus such as Equifax, Experian and illion.'}
+];
+const BK=[
+ ['sbi','State Bank of India','india','sbi.co.in','India’s largest public sector bank with a huge branch network.',['Personal','Home','Car','Education','Business']],
+ ['hdfc','HDFC Bank','india','hdfcbank.com','One of India’s largest private sector banks.',['Personal','Home','Car','Education','Business']],
+ ['icici','ICICI Bank','india','icicibank.com','Large private sector bank known for digital banking.',['Personal','Home','Car','Education','Business']],
+ ['axis','Axis Bank','india','axisbank.com','Major private sector bank with retail and business loans.',['Personal','Home','Car','Education','Business']],
+ ['kotak','Kotak Mahindra Bank','india','kotak.com','Private sector bank offering a wide range of retail loans.',['Personal','Home','Car','Business']],
+ ['bob','Bank of Baroda','india','bankofbaroda.in','Large public sector bank with a global presence.',['Personal','Home','Car','Education','Business']],
+ ['chase','Chase','usa','chase.com','Consumer bank of JPMorgan Chase, the largest US bank.',['Home','Car','Business']],
+ ['bofa','Bank of America','usa','bankofamerica.com','One of the largest US banks by deposits.',['Home','Car','Business']],
+ ['wells','Wells Fargo','usa','wellsfargo.com','Major US bank with nationwide branches.',['Personal','Home','Business']],
+ ['citi','Citibank','usa','citi.com','Global bank with US consumer lending.',['Personal','Home']],
+ ['usbank','U.S. Bank','usa','usbank.com','Large US regional bank.',['Personal','Home','Car','Business']],
+ ['hsbcuk','HSBC UK','uk','hsbc.co.uk','UK arm of the global HSBC group.',['Personal','Home','Business']],
+ ['barclays','Barclays','uk','barclays.co.uk','Major British bank with retail and business lending.',['Personal','Home','Business']],
+ ['lloyds','Lloyds Bank','uk','lloydsbank.com','One of the UK’s largest retail banks.',['Personal','Home','Car','Business']],
+ ['natwest','NatWest','uk','natwest.com','Large UK high-street bank.',['Personal','Home','Business']],
+ ['santanderuk','Santander UK','uk','santander.co.uk','UK subsidiary of Spain’s Santander group.',['Personal','Home','Business']],
+ ['enbd','Emirates NBD','uae','emiratesnbd.com','One of the largest banking groups in the Middle East.',['Personal','Home','Car','Business']],
+ ['fab','First Abu Dhabi Bank','uae','bankfab.com','The UAE’s largest bank by assets.',['Personal','Home','Car','Business']],
+ ['adcb','ADCB','uae','adcb.com','Abu Dhabi Commercial Bank, a major UAE lender.',['Personal','Home','Car','Business']],
+ ['dib','Dubai Islamic Bank','uae','dib.ae','Large Islamic bank offering Sharia-compliant finance.',['Personal','Home','Car','Business']],
+ ['mashreq','Mashreq','uae','mashreq.com','One of the oldest private banks in the UAE.',['Personal','Home','Car','Business']],
+ ['rbc','RBC Royal Bank','canada','rbcroyalbank.com','Canada’s largest bank by market value.',['Personal','Home','Car','Business']],
+ ['td','TD Bank','canada','td.com','One of Canada’s “Big Five” banks.',['Personal','Home','Car','Business']],
+ ['scotia','Scotiabank','canada','scotiabank.com','Major Canadian bank with international reach.',['Personal','Home','Car','Business']],
+ ['bmo','BMO','canada','bmo.com','Bank of Montreal, Canada’s oldest bank.',['Personal','Home','Car','Business']],
+ ['cibc','CIBC','canada','cibc.com','Canadian Imperial Bank of Commerce, a Big Five bank.',['Personal','Home','Car','Business']],
+ ['cba','Commonwealth Bank','australia','commbank.com.au','Australia’s largest bank by customers.',['Personal','Home','Car','Business']],
+ ['westpac','Westpac','australia','westpac.com.au','Australia’s oldest bank.',['Personal','Home','Car','Business']],
+ ['nab','NAB','australia','nab.com.au','National Australia Bank, one of the “Big Four”.',['Personal','Home','Car','Business']],
+ ['anz','ANZ','australia','anz.com.au','Australia and New Zealand Banking Group.',['Personal','Home','Business']]
+].map(b=>({id:b[0],n:b[1],c:b[2],w:b[3],d:b[4],t:b[5]}));
+const PURP={Personal:{r:13,y:5,g:'personal-loan'},Home:{r:8.5,y:20,g:'home-loan'},Car:{r:9.5,y:5,g:'personal-loan'},Business:{r:14,y:5,g:'business-loan'},Education:{r:10,y:7,g:'personal-loan'}};
+const ctry=id=>CTRY.find(c=>c.id===id);
+const money=(v,c)=>{try{return new Intl.NumberFormat(c.loc,{style:'currency',currency:c.cur,maximumFractionDigits:0}).format(v)}catch(e){return c.cur+' '+Math.round(v)}};
+const ini=n=>{const w=n.split(/\s+/);if(/^[A-Z.]{2,4}$/.test(w[0]))return w[0].replace(/\./g,'');return w.filter(x=>/^[A-Z]/.test(x)).slice(0,2).map(x=>x[0]).join('')};
+const brow=b=>`<a class="row" href="#bank-${b.id}"><span class="ic bi">${ini(b.n)}</span><span class="tx"><b>${b.n}</b><small>${b.t.join(' · ')}</small></span><span class="ar">›</span></a>`;
+
+const IC={loans:'₹',cards:'CC',invest:'↗',insure:'+'};
+const GR={loans:['#06b6d4','#2563eb'],cards:['#f472b6','#db2777'],invest:['#34d399','#0d9488'],insure:['#fbbf24','#ea580c']};
+const gr=c=>`background:linear-gradient(135deg,${GR[c][0]},${GR[c][1]})`;
+const TIPS=[['Keep total EMIs under about 40% of your monthly income.','personal-loan'],['Using under 30% of your card limit helps your credit score.','credit-score'],['Starting a SIP early matters more than starting big.','sip-basics'],['Save 3–6 months of expenses before you invest.','emergency-fund'],['Buying term insurance young keeps the premium low.','term-insurance']];
+const $=s=>document.querySelector(s),app=$('#app');
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const cat=id=>CATS.find(c=>c.id===id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ad=s=>`<p class="adt">Ad</p><div class="ad ${s||''}">Advertisement</div>`;
+const game=()=>`<div class="sec box"><b>Play Free Games on Fingameon Games</b><a class="btn" href="https://fingameon.com/">Play Now</a></div>`;
+const row=(h,ic,t,s,c)=>`<a class="row" href="#${h}"><span class="ic" style="${c?gr(c)+';color:#fff':''}">${ic}</span><span class="tx"><b>${t}</b>${s?`<small>${s}</small>`:''}</span><span class="ar">›</span></a>`;
+const arow=a=>row('a-'+a.id,IC[a.cat],a.t,a.min+' min read · '+cat(a.cat).name,a.cat);
+const TOOLS=[['tool-emi','EMI','EMI Calculator','Monthly EMI and total interest'],['tool-sip','SIP','SIP Calculator','See how monthly savings grow'],['quiz','?','Money Quiz','5 quick questions']];
+const fld=(id,l,min,max,step,v)=>`<div class="fld"><div class="h"><label for="${id}">${l}</label><b id="${id}-v"></b></div><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"></div>`;
+const emi=()=>`<div class="calc" id="emi"><div class="out">Monthly EMI</div><div class="big" id="e-o">—</div>
+${fld('e-p','Loan amount',50000,5000000,10000,500000)}${fld('e-r','Interest rate (% / year)',5,30,0.5,12)}${fld('e-n','Tenure (years)',1,30,1,5)}
+<div class="bar"><i id="e-b"></i></div><div class="kv"><div><small>Principal</small><b id="e-a"></b></div><div><small>Interest</small><b id="e-i"></b></div><div><small>Total</small><b id="e-t"></b></div></div></div>`;
+const sip=()=>`<div class="calc"><div class="out">Estimated value</div><div class="big" id="s-o">—</div>
+${fld('s-p','Monthly investment',500,100000,500,5000)}${fld('s-r','Expected return (% / year)',1,20,0.5,12)}${fld('s-n','Time period (years)',1,40,1,10)}
+<div class="bar"><i id="s-b"></i></div><div class="kv"><div><small>Invested</small><b id="s-a"></b></div><div><small>Gains</small><b id="s-i"></b></div><div><small>Total</small><b id="s-t"></b></div></div></div>`;
+function calc(pre,fn,fmt){const ids=['p','r','n'].map(k=>$(`#${pre}-${k}`));const run=()=>{const [P,r,n]=ids.map(x=>+x.value);
+ $(`#${pre}-p-v`).textContent=inr(P);$(`#${pre}-r-v`).textContent=r+'%';$(`#${pre}-n-v`).textContent=n+(n>1?' yrs':' yr');
+ const [base,tot]=fn(P,r,n);$(`#${pre}-o`).textContent=inr(fmt(base,tot,n));$(`#${pre}-a`).textContent=inr(base);$(`#${pre}-i`).textContent=inr(tot-base);$(`#${pre}-t`).textContent=inr(tot);$(`#${pre}-b`).style.width=(tot?base/tot*100:0)+'%'};
+ ids.forEach(x=>x.oninput=run);run()}
+const emiFn=(P,r,n)=>{const R=r/1200,N=n*12,e=R?P*R*(1+R)**N/((1+R)**N-1):P/N;return [P,e*N]};
+const sipFn=(P,r,n)=>{const i=r/1200,N=n*12,inv=P*N;return [inv,i?P*(((1+i)**N-1)/i)*(1+i):inv]};
+const V={
+home(){const rec=store.get('recent',[]).map(id=>A.find(a=>a.id===id)).filter(Boolean).slice(0,3);const tp=TIPS[new Date().getDate()%TIPS.length];
+ return `${ad()}
+ <section class="hi"><p class="hey">Personal · Home · Car · Business loans</p><h1>Find your loan match in 60 seconds</h1>
+ <p class="hs2">Answer 6 quick questions. See your chances, estimated EMI and banks that fit you.</p>
+ <a class="cta" href="#find">Check my loan match <span>›</span></a>
+ <div class="trust"><span>✓ Free</span><span>✓ No documents</span><span>✓ 30 banks, 6 countries</span></div></section>
+ <button class="fs" id="fs" style="margin-top:12px;background:var(--card);color:var(--mut);border:1px solid var(--line)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search banks, loans, EMI…</button>
+ <div class="tiles">${CATS.map(c=>`<a class="tile" href="#${c.id}" style="${gr(c.id)}"><span class="ti">${IC[c.id]}</span><b>${c.name}</b><small>${A.filter(a=>a.cat===c.id).length} guides ›</small></a>`).join('')}</div>
+ ${rec.length?`<div class="sec"><div class="sh"><p class="lbl">Continue reading</p></div><div class="list">${rec.map(arow).join('')}</div></div>`:''}
+ <div class="sec"><div class="sh"><p class="lbl">Explore banks by country</p><a href="#banks">All banks ›</a></div>
+ <div class="cg">${CTRY.map(c=>`<a href="#banks-${c.id}"><b>${c.n}</b><small>${BK.filter(b=>b.c===c.id).length} banks</small></a>`).join('')}</div></div>
+ <div class="sec"><div class="sh"><p class="lbl">Quick EMI check</p><a href="#tool-emi">Full calculator ›</a></div>${emi()}</div>
+ <div class="sec"><div class="sh"><p class="lbl">Trending guides</p><a href="#topics">See all ›</a></div>
+ <div class="hs">${A.map(a=>`<a class="hc" href="#a-${a.id}"><span class="hb" style="${gr(a.cat)}">${IC[a.cat]}</span><small>${cat(a.cat).name} · ${a.min} min</small><b>${a.t}</b><span class="go">Read now ›</span></a>`).join('')}</div></div>
+ <a class="tip" href="#a-${tp[1]}"><span class="pill">Tip of the day</span><b>${tp[0]}</b><span class="go">Learn why ›</span></a>
+ ${ad('s')}
+ <a class="qt" href="#quiz"><div><small>1 minute challenge</small><b>What is your Money IQ?</b><span>5 quick questions · Beat your best score</span></div><span class="play">Start</span></a>
+ <div class="sec"><div class="sh"><p class="lbl">Free tools</p></div><div class="tl">
+ <a href="#tool-emi" style="${gr('loans')}"><b>EMI</b><small>Calculator</small></a><a href="#tool-sip" style="${gr('invest')}"><b>SIP</b><small>Calculator</small></a><a href="#quiz" style="${gr('insure')}"><b>Quiz</b><small>Money IQ</small></a></div></div>`},
+topics(){return `<h1>Topics</h1><p class="sub">Pick a topic to see all its guides.</p><div class="sec list">${CATS.map(c=>row(c.id,IC[c.id],c.name,c.desc)).join('')}</div>${ad()}${game()}`},
+cat(c){return `<div class="crumb"><a href="#home">Home</a> › <a href="#topics">Topics</a></div><h1>${c.name}</h1><p class="sub">${c.desc}</p>${ad('s')}
+ <div class="sec list">${A.filter(a=>a.cat===c.id).map(arow).join('')}</div>${game()}
+ <div class="sec"><p class="lbl">Other topics</p><div class="list">${CATS.filter(x=>x.id!==c.id).map(x=>row(x.id,IC[x.id],x.name,'')).join('')}</div></div>`},
+art(a){const c=cat(a.cat),i=A.indexOf(a),nx=A[(i+1)%A.length],same=A.filter(x=>x.cat===a.cat&&x.id!==a.id);
+ const r=store.get('recent',[]).filter(x=>x!==a.id);r.unshift(a.id);store.set('recent',r.slice(0,6));
+ return `${ad()}<div class="crumb"><a href="#home">Home</a> › <a href="#${c.id}">${c.name}</a></div><h1>${a.t}</h1><div class="meta">${a.min} min read</div>
+ <details><summary>In this article</summary><div class="toc">${a.s.map((s,j)=>`<a href="#s${j}" data-sec="s${j}">${s[0]}</a>`).join('')}<a href="#faq" data-sec="faq">FAQs</a></div></details>
+ <div class="prose"><p>${a.d}</p>${a.s.map((s,j)=>`<h2 id="s${j}">${s[0]}</h2>${s[1]}${j===1?ad():''}`).join('')}</div>
+ <h2 id="faq">FAQs</h2>${a.f.map(q=>`<details><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join('')}
+ <div class="note"><b>Disclaimer:</b> For information only. Not financial advice or a guarantee of approval. Terms vary by provider.</div>
+ <a class="next" href="#a-${nx.id}"><div><small>Read next</small><b>${nx.t}</b></div><span>›</span></a>
+ ${game()}${same.length?`<div class="sec"><p class="lbl">More in ${c.name}</p><div class="list">${same.map(arow).join('')}</div></div>`:''}${ad('s')}`},
+banks(){return `<h1>Banks</h1><p class="sub">Popular banks in 6 countries. Pick a country.</p>${CTRY.map(c=>`<div class="sec"><div class="sh"><p class="lbl">${c.n}</p><a href="#banks-${c.id}">View ›</a></div><div class="list">${BK.filter(b=>b.c===c.id).slice(0,3).map(brow).join('')}</div></div>`).join('')}${ad()}`},
+bankc(c){return `<div class="crumb"><a href="#home">Home</a> › <a href="#banks">Banks</a></div><h1>Banks in ${c.n}</h1><p class="sub">Loan types each bank commonly offers. Tap a bank for details.</p>${ad('s')}
+ <div class="sec list">${BK.filter(b=>b.c===c.id).map(brow).join('')}</div>
+ <a class="qt" href="#find"><div><small>Not sure which bank?</small><b>Find your loan match</b><span>6 quick questions</span></div><span class="play">Start</span></a>
+ <h2>Documents usually needed in ${c.n}</h2><div class="prose"><ul>${c.docs.map(d=>`<li>${d}</li>`).join('')}</ul><p>${c.score}</p></div>${ad()}`},
+bank(b){const c=ctry(b.c),oth=BK.filter(x=>x.c===b.c&&x.id!==b.id);
+ return `${ad('s')}<div class="crumb"><a href="#banks">Banks</a> › <a href="#banks-${c.id}">${c.n}</a></div>
+ <div class="bh"><span class="ic bi big2">${ini(b.n)}</span><div><h1 style="margin:0">${b.n}</h1><p class="sub" style="margin:0">${c.n}</p></div></div>
+ <p class="prose">${b.d}</p><p class="lbl">Loans commonly offered</p><div class="chips2">${b.t.map(x=>`<span>${x} loan</span>`).join('')}</div>
+ <div class="sec btns" style="justify-content:stretch"><a class="btn" style="flex:1;white-space:nowrap;padding:0 12px" href="#find">Check loan match</a><a class="btn g" style="flex:1;white-space:nowrap;padding:0 12px" href="https://www.${b.w}/" rel="noopener">Official site ↗</a></div>
+ ${ad()}<h2>Documents usually needed</h2><div class="prose"><ul>${c.docs.map(d=>`<li>${d}</li>`).join('')}</ul><p>${c.score}</p></div>
+ <h2>Before you apply</h2><div class="prose"><ul><li>Compare the interest rate, processing fee and total repayment with other banks.</li><li>Use the <a href="#tool-emi">EMI calculator</a> to check the monthly amount fits your budget.</li><li>Apply only on the bank’s official website (${b.w}) or at a branch.</li></ul></div>
+ <div class="note">Loan Tool is not affiliated with ${b.n}. Products, rates and eligibility change — check the bank’s official site for current details.</div>
+ <div class="sec"><p class="lbl">Other banks in ${c.n}</p><div class="list">${oth.map(brow).join('')}</div></div>`},
+find(){return `<div id="wz"></div>`},
+tools(){return `<h1>Calculators</h1><div class="sec list">${TOOLS.map(t=>row(...t)).join('')}</div>${ad()}${game()}`},
+temi(){return `<div class="crumb"><a href="#home">Home</a> › <a href="#tools">Tools</a></div><h1>EMI Calculator</h1><p class="sub">Slide to see your EMI and total cost.</p><div class="sec">${emi()}</div>${ad()}
+ <details><summary>How is EMI calculated?</summary><p>EMI = P × r × (1+r)ⁿ ÷ ((1+r)ⁿ − 1). P = loan amount, r = monthly rate, n = months. Results are estimates.</p></details>
+ <div class="sec"><p class="lbl">Related guides</p><div class="list">${A.filter(a=>a.cat==='loans').map(arow).join('')}</div></div>${game()}`},
+tsip(){return `<div class="crumb"><a href="#home">Home</a> › <a href="#tools">Tools</a></div><h1>SIP Calculator</h1><p class="sub">See how a monthly SIP could grow.</p><div class="sec">${sip()}</div>
+ <div class="note">Mutual fund returns are not guaranteed. This uses a constant assumed return.</div>${ad()}
+ <div class="sec"><p class="lbl">Related guides</p><div class="list">${A.filter(a=>a.cat==='invest').map(arow).join('')}</div></div>${game()}`},
+quiz(){return `<h1>Money Quiz</h1><p class="sub">5 quick questions. Test your money basics.</p><div class="sec calc" id="qz"></div>${ad()}${game()}`},
+legal(k){const L={affiliate:['Affiliate Disclosure & Terms',['This website may contain affiliate and sponsored links. We may earn a commission when you click or apply through them, at no extra cost to you.','Some content and links may be promoted by third-party publishers. We do not fully control how third parties distribute or present content and cannot guarantee their conduct.','Misuse, fraud and spam are prohibited. Access may be blocked without notice. Please report misuse you notice.']],
+ terms:['Terms of Use',['Content on this website is for general information only and is not financial, legal or tax advice.','We do not guarantee loan approval, rates or returns. Always verify details with the provider before deciding.','We may update these terms at any time.']],
+ privacy:['Privacy Policy',['Calculators run in your browser; the numbers you enter are not sent to us.','We and our advertising partners may use cookies to show and measure ads.','You can control cookies in your browser settings.']]}[k];
+ return `<h1>${L[0]}</h1><div class="prose">${L[1].map(p=>`<p>${p}</p>`).join('')}</div><p class="meta">Last updated: December 2026</p>`}
+};
+
+function wizard(){const el=$('#wz');const S=store.get('wz',{});let st=0;
+ const Q=[
+  ['ctry','Where do you live?','We will show banks in your country.',CTRY.map(c=>[c.id,c.n])],
+  ['p','What do you need the loan for?','Pick the closest match.',Object.keys(PURP).map(k=>[k,k+' loan'])],
+  ['amt','How much do you need?','Move the slider.',null],
+  ['inc','What is your monthly income?','Take-home income after tax.',null],
+  ['job','How do you earn?','',[['sal','Salaried'],['self','Self-employed'],['biz','Business owner'],['stu','Student / not working']]],
+  ['cs','How is your credit score?','Not sure? Pick “I don’t know”.',[['3','Excellent'],['2','Good'],['1','Fair'],['0','Poor'],['u','I don’t know']]]
+ ];
+ const C=()=>ctry(S.ctry||'india');
+ const head=()=>`<div class="wh"><button class="ib" id="wb" aria-label="Back" ${st?'':'style="visibility:hidden"'}><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><div class="qbar" style="flex:1;margin:0"><i style="width:${(st+1)/(Q.length+1)*100}%"></i></div><span class="meta">${st+1}/${Q.length}</span></div>`;
+ const step=()=>{store.set('wz',S);if(st>=Q.length)return load();const [k,q,h,opts]=Q[st];let body;
+  if(opts)body=opts.map(o=>`<button class="opt wo ${S[k]===o[0]?'ok':''}" data-v="${o[0]}">${o[1]}<span>›</span></button>`).join('');
+  else{const c=C(),r=k==='amt'?c.amt:c.inc;if(S[k]==null||S[k]<r[0]||S[k]>r[1])S[k]=r[3];
+   body=`<div class="calc"><div class="big" id="wv">${money(S[k],c)}</div><input type="range" id="wr" min="${r[0]}" max="${r[1]}" step="${r[2]}" value="${S[k]}"><div class="h2r"><span>${money(r[0],c)}</span><span>${money(r[1],c)}</span></div></div><button class="btn" id="wn" style="width:100%;margin-top:14px">Continue</button>`}
+  el.innerHTML=`${head()}<h1>${q}</h1>${h?`<p class="sub">${h}</p>`:''}<div class="sec">${body}</div>${ad('s')}`;
+  $('#wb').onclick=()=>{st--;step()};
+  el.querySelectorAll('.wo').forEach(b=>b.onclick=()=>{S[k]=b.dataset.v;b.classList.add('ok');setTimeout(()=>{st++;step();scrollTo(0,0)},180)});
+  if($('#wr')){$('#wr').oninput=e=>{S[k]=+e.target.value;$('#wv').textContent=money(S[k],C())};$('#wn').onclick=()=>{st++;step();scrollTo(0,0)}}};
+ const load=()=>{const msgs=['Checking your profile…','Estimating your EMI…','Finding banks in '+C().n+'…'];let i=0;
+  el.innerHTML=`<div class="ld"><div class="spin"></div><b id="lm">${msgs[0]}</b><p class="sub">This takes a moment</p></div>${ad()}`;
+  const iv=setInterval(()=>{i++;if(i<msgs.length)$('#lm')&&($('#lm').textContent=msgs[i]);else{clearInterval(iv);if($('#wz'))result()}},900)};
+ const result=()=>{const c=C(),P=PURP[S.p]||PURP.Personal,R=P.r/1200,N=P.y*12,amt=S.amt,emi=amt*R*(1+R)**N/((1+R)**N-1),ratio=emi/S.inc;
+  let sc=(S.cs==='u'?1:+S.cs)+(ratio<.3?2:ratio<.5?1:0)+(S.job==='stu'?-1:0);
+  const lv=sc>=4?['Strong','#34d399',90]:sc>=3?['Good','#06b6d4',70]:sc>=2?['Fair','#fbbf24',48]:['Low','#f472b6',25];
+  const bks=BK.filter(b=>b.c===c.id&&b.t.includes(S.p)),g=A.find(x=>x.id===P.g);
+  const tips=[ratio>=.4?'Your EMI would be a large share of income — try a smaller amount or longer tenure.':'Your EMI looks manageable for your income.',S.cs==='0'||S.cs==='1'?'Improving your credit score can unlock better rates.':'A good credit score helps you negotiate a lower rate.',S.job==='stu'?'Banks usually need regular income — a co-applicant may help.':'Keep income proof and bank statements ready.'];
+  el.innerHTML=`<div class="res2"><p class="hey">Your loan match</p><h1>${S.p} loan · ${money(amt,c)}</h1>
+   <div class="mtr"><div class="mt"><i style="width:${lv[2]}%;background:${lv[1]}"></i></div><div class="sh"><span>Approval chances</span><b style="color:${lv[1]}">${lv[0]}</b></div></div>
+   <div class="kv"><div><small>Est. EMI</small><b>${money(emi,c)}</b></div><div><small>Tenure</small><b>${P.y} yrs</b></div><div><small>Example rate</small><b>${P.r}%</b></div></div></div>
+   <p class="meta" style="margin-top:8px">Estimate only, based on an example rate. Loan Tool is not a lender — the bank decides approval and the final rate.</p>
+   ${ad()}
+   <div class="sec"><div class="sh"><p class="lbl">Banks in ${c.n} offering ${S.p.toLowerCase()} loans</p></div><div class="list">${bks.length?bks.map(brow).join(''):'<div class="row"><span class="tx"><b>No listed bank for this type yet</b><small>Try another loan type</small></span></div>'}</div></div>
+   <div class="sec"><p class="lbl">What this means for you</p><div class="list">${tips.map(x=>`<div class="row"><span class="ic">✓</span><span class="tx"><b style="font-weight:500">${x}</b></span></div>`).join('')}</div></div>
+   ${g?`<a class="next" href="#a-${g.id}"><div><small>Read before you apply</small><b>${g.t}</b></div><span>›</span></a>`:''}
+   <div class="sec btns"><a class="btn" href="#tool-emi">Try other EMI options</a><button class="btn g" id="wre">Start again</button></div>${ad('s')}`;
+  $('#wre').onclick=()=>{st=0;step();scrollTo(0,0)}};
+ step()}
+function quiz(){let i=0,sc=0;const el=$('#qz');const draw=()=>{if(i>=QZ.length){const best=Math.max(sc,store.get('qbest',0));store.set('qbest',best);
+ el.innerHTML=`<div class="out">Your score</div><div class="big">${sc} / ${QZ.length}</div><p class="sub">${sc>=4?'Excellent! You know your money basics.':sc>=2?'Good start — a few guides will help.':'No worries — start with our beginner guides.'} Best: ${best}/${QZ.length}</p><div class="btns" style="justify-content:flex-start"><button class="btn" id="qr">Play again</button><a class="btn g" href="#topics">Read guides</a></div>`;$('#qr').onclick=()=>{i=0;sc=0;draw()};return}
+ const q=QZ[i];el.innerHTML=`<div class="qbar"><i style="width:${i/QZ.length*100}%"></i></div><div class="out">Question ${i+1} of ${QZ.length}</div><h2 style="margin:4px 0 6px">${q[0]}</h2>${q[1].map((o,j)=>`<button class="opt" data-j="${j}">${o}</button>`).join('')}`;
+ el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const j=+b.dataset.j,all=el.querySelectorAll('.opt');all.forEach(x=>x.disabled=true);all[q[2]].classList.add('ok');if(j===q[2])sc++;else b.classList.add('no');setTimeout(()=>{i++;draw()},850)})};draw()}
+function route(){const h=location.hash.slice(1)||'home';if(/^s\d+$|^faq$/.test(h))return;let html,tab='';
+ const a=h.startsWith('a-')&&A.find(x=>x.id===h.slice(2));
+ const bk=h.startsWith('bank-')&&BK.find(x=>x.id===h.slice(5)),bc=h.startsWith('banks-')&&ctry(h.slice(6));
+ if(a){html=V.art(a);tab='topics'}else if(h==='banks'){html=V.banks();tab='banks'}else if(bc){html=V.bankc(bc);tab='banks'}else if(bk){html=V.bank(bk);tab='banks'}else if(h==='find'){html=V.find();tab='find'}else if(cat(h)){html=V.cat(cat(h));tab='topics'}
+ else if(h==='topics'){html=V.topics();tab='topics'}else if(h==='tools'){html=V.tools();tab='tools'}
+ else if(h==='tool-emi'){html=V.temi();tab='tools'}else if(h==='tool-sip'){html=V.tsip();tab='tools'}
+ else if(h==='quiz'){html=V.quiz();tab='tools'}else if(['affiliate','terms','privacy'].includes(h))html=V.legal(h);
+ else{html=V.home();tab='home'}
+ app.style.animation='none';app.offsetHeight;app.style.animation='';app.innerHTML=html;window.scrollTo({top:0,behavior:'instant'});
+ document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('on',x.dataset.t===tab));
+ if($('#e-p'))calc('e',emiFn,(b,t,n)=>t/(n*12));if($('#s-p'))calc('s',sipFn,(b,t)=>t);if($('#qz'))quiz();if($('#wz'))wizard();if($('#fs'))$('#fs').onclick=()=>{$('#sbox').classList.add('on');scrollTo(0,0);qi.focus()};
+ document.querySelectorAll('[data-sec]').forEach(x=>x.onclick=e=>{e.preventDefault();document.getElementById(x.dataset.sec)?.scrollIntoView({behavior:'smooth'})});
+ document.title=a?a.t+' | Loan Tool':'Loan Tool';$('#sbox').classList.remove('on')}
+const qi=$('#q'),sr=$('#sres');
+addEventListener('hashchange',route);route();
+$('#sbtn').onclick=()=>{const b=$('#sbox');b.classList.toggle('on');if(b.classList.contains('on'))qi.focus()};
+qi.oninput=()=>{const v=qi.value.trim().toLowerCase();if(!v){sr.innerHTML='';return}
+ const hits=[...A.filter(a=>(a.t+' '+a.d).toLowerCase().includes(v)).map(a=>['a-'+a.id,a.t,cat(a.cat).name]),...BK.filter(b=>(b.n+' '+ctry(b.c).n).toLowerCase().includes(v)).map(b=>['bank-'+b.id,b.n,'Bank · '+ctry(b.c).n]),...TOOLS.filter(t=>t[2].toLowerCase().includes(v)).map(t=>[t[0],t[2],'Tool'])].slice(0,6);
+ sr.innerHTML=hits.length?hits.map(x=>`<a href="#${x[0]}">${x[1]}<small>${x[2]}</small></a>`).join(''):'<a href="#topics">No results — browse topics<small>Topics</small></a>'};
+sr.onclick=()=>{qi.value='';sr.innerHTML=''};
+}
+</script>
+</body>
+</html>
