@@ -2,13 +2,15 @@ import Link from 'next/link';
 import { IC, cat, grad, artUrl } from '@/lib/content';
 import { ini, bankUrl } from '@/lib/banks';
 
-// Replace the inner div with your ad code (e.g. an AdSense <ins> unit).
+// One ad slot. Paste your AdSense unit inside <div className="ad">.
+// Policy notes: keep the label exactly "Advertisement"; never put a slot directly
+// next to buttons, links or the tab bar; never on navigation-only, loading or legal screens.
 export function Ad({ size = '' }) {
   return (
-    <>
-      <p className="adt">Ad</p>
-      <div className={`ad ${size}`}>Advertisement</div>
-    </>
+    <aside className="adwrap" aria-label="Advertisement">
+      <p className="adt">Advertisement</p>
+      <div className={`ad ${size}`}>Ad slot</div>
+    </aside>
   );
 }
 

@@ -26,7 +26,6 @@ export default async function ArticlePage({ params }) {
   return (
     <>
       <TrackRead id={a.id} />
-      <Ad />
       <Crumb items={[['/', 'Home'], [`/guides/${c.id}`, c.name]]} />
       <h1>{a.t}</h1>
       <div className="meta">{a.min} min read</div>
@@ -39,11 +38,12 @@ export default async function ArticlePage({ params }) {
       </details>
       <div className="prose">
         <p>{a.d}</p>
+        <Ad />
         {a.s.map((s, j) => (
           <section key={j}>
             <h2 id={`s${j}`}>{s[0]}</h2>
             <div dangerouslySetInnerHTML={{ __html: s[1] }} />
-            {j === 1 ? <Ad /> : null}
+            {j === 2 && a.s.length > 3 ? <Ad /> : null}
           </section>
         ))}
       </div>
@@ -55,7 +55,6 @@ export default async function ArticlePage({ params }) {
       {same.length ? (
         <Sec label={`More in ${c.name}`}><div className="list">{same.map(x => <ArticleRow key={x.id} a={x} />)}</div></Sec>
       ) : null}
-      <Ad size="s" />
     </>
   );
 }

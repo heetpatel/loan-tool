@@ -35,12 +35,11 @@ export default function Quiz() {
     );
   }
 
-  const [q, opts, ans] = QZ[i];
+  const [q, opts, ans, why] = QZ[i];
   const choose = j => {
     if (pick !== null) return;
     setPick(j);
     if (j === ans) setSc(s => s + 1);
-    setTimeout(() => { setPick(null); setI(x => x + 1); }, 850);
   };
   return (
     <div className="sec calc">
@@ -50,6 +49,14 @@ export default function Quiz() {
       {opts.map((o, j) => (
         <button key={o} className={`opt ${pick !== null && j === ans ? 'ok' : ''} ${pick === j && j !== ans ? 'no' : ''}`} disabled={pick !== null} onClick={() => choose(j)}>{o}</button>
       ))}
+      {pick !== null ? (
+        <>
+          <p className="exp"><b>{pick === ans ? 'Correct. ' : 'Not quite. '}</b>{why}</p>
+          <button className="btn" style={{ width: '100%', marginTop: 12 }} onClick={() => { setPick(null); setI(x => x + 1); }}>
+            {i + 1 < QZ.length ? 'Next question' : 'See my score'}
+          </button>
+        </>
+      ) : null}
     </div>
   );
 }

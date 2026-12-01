@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { A, CATS, IC, cat } from '@/lib/content';
-import { Ad, ArticleRow, Crumb, GameBox, Row, Sec } from '@/components/ui';
+import { ArticleRow, Crumb, GameBox, Row, Sec } from '@/components/ui';
 
 export function generateStaticParams() {
   return CATS.map(c => ({ cat: c.id }));
@@ -19,7 +19,6 @@ export default async function CategoryPage({ params }) {
       <Crumb items={[['/', 'Home'], ['/guides', 'Guides']]} />
       <h1>{c.name}</h1>
       <p className="sub">{c.desc}</p>
-      <Ad size="s" />
       <div className="sec list">{A.filter(a => a.cat === c.id).map(a => <ArticleRow key={a.id} a={a} />)}</div>
       <GameBox />
       <Sec label="Other topics">

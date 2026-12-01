@@ -21,7 +21,6 @@ export default async function CountryPage({ params }) {
       <Crumb items={[['/', 'Home'], ['/banks', 'Banks']]} />
       <h1>Banks in {c.n}</h1>
       <p className="sub">Loan types each bank commonly offers. Tap a bank for details.</p>
-      <Ad size="s" />
       <div className="sec list">{BK.filter(b => b.c === c.id).map(b => <BankRow key={b.id} b={b} />)}</div>
       <QuizBanner href="/find" small="Not sure which bank?" title="Find your loan match" text="6 quick questions" />
       <h2>Documents usually needed in {c.n}</h2>
@@ -30,6 +29,14 @@ export default async function CountryPage({ params }) {
         <p>{c.score}</p>
       </div>
       <Ad />
+      <h2>Tips before you apply in {c.n}</h2>
+      <div className="prose">
+        <ul>
+          <li>Compare at least two or three banks on interest rate, fees and total repayment.</li>
+          <li>Check your credit report for errors before you apply.</li>
+          <li>Apply only through the bank’s official website, app or branch.</li>
+        </ul>
+      </div>
     </>
   );
 }

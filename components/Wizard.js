@@ -14,37 +14,18 @@ const STEPS = [
   { k: 'job', q: 'How do you earn?', h: '', opts: [['sal', 'Salaried'], ['self', 'Self-employed'], ['biz', 'Business owner'], ['stu', 'Student / not working']] },
   { k: 'cs', q: 'How is your credit score?', h: 'Not sure? Pick “I don’t know”.', opts: [['3', 'Excellent'], ['2', 'Good'], ['1', 'Fair'], ['0', 'Poor'], ['u', 'I don’t know']] },
 ];
-const MSGS = ['Checking your profile…', 'Estimating your EMI…', 'Finding banks for you…'];
 
 export default function Wizard() {
   const [S, setS] = useState({});
   const [st, setSt] = useState(0);
-  const [phase, setPhase] = useState('ask'); // ask | load | done
-  const [msg, setMsg] = useState(0);
+  const [phase, setPhase] = useState('ask'); // ask | done
   const [picked, setPicked] = useState(null);
 
   useEffect(() => { setS(load('wz', {})); }, []);
   useEffect(() => { save('wz', S); }, [S]);
   useEffect(() => { window.scrollTo(0, 0); }, [st, phase]);
-  useEffect(() => {
-    if (phase !== 'load') return;
-    setMsg(0);
-    const t = [1, 2].map(i => setTimeout(() => setMsg(i), i * 900));
-    const end = setTimeout(() => setPhase('done'), 2700);
-    return () => { t.forEach(clearTimeout); clearTimeout(end); };
-  }, [phase]);
-
   const c = ctry(S.ctry || 'india');
-  const next = () => { if (st + 1 >= STEPS.length) setPhase('load'); else setSt(st + 1); };
-
-  if (phase === 'load') {
-    return (
-      <>
-        <div className="ld"><div className="spin" /><b>{MSGS[msg]}</b><p className="sub">This takes a moment</p></div>
-        <Ad />
-      </>
-    );
-  }
+  const next = () => { if (st + 1 >= STEPS.length) setPhase('done'); else setSt(st + 1); };
 
   if (phase === 'done') return <Result S={S} c={c} restart={() => { setSt(0); setPhase('ask'); }} />;
 
@@ -86,7 +67,7 @@ export default function Wizard() {
           </>
         )}
       </div>
-      <Ad size="s" />
+      <p className="meta">Your answers stay in your browser. Nothing is sent to us or to any bank.</p>
     </>
   );
 }
@@ -124,6 +105,10 @@ function Result({ S, c, restart }) {
         </div>
       </div>
       <p className="meta" style={{ marginTop: 8 }}>Estimate only, based on an example rate. Loan Tool is not a lender — the bank decides approval and the final rate.</p>
+      <div className="intro">
+        <h2>How we worked this out</h2>
+        <p>We estimated your EMI for a {type.toLowerCase()} loan of {money(amt, c)} over {P.y} years at an example rate of {P.r}% a year. Your EMI is about {Math.round(ratio * 100)}% of the monthly income you entered. Banks usually prefer total EMIs under roughly 40–50% of income, and they also look at your credit history and job stability.</p>
+      </div>
       <Ad />
       <Sec label={`Banks in ${c.n} offering ${type.toLowerCase()} loans`}>
         <div className="list">
@@ -144,7 +129,6 @@ function Result({ S, c, restart }) {
         <Link className="btn" href="/tools/emi-calculator">Try other EMI options</Link>
         <button className="btn g" onClick={restart}>Start again</button>
       </div>
-      <Ad size="s" />
     </>
   );
 }

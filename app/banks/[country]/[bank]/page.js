@@ -23,7 +23,6 @@ export default async function BankPage({ params }) {
   const others = BK.filter(x => x.c === b.c && x.id !== b.id);
   return (
     <>
-      <Ad size="s" />
       <Crumb items={[['/banks', 'Banks'], [`/banks/${c.id}`, c.n]]} />
       <div className="bh">
         <span className="ic bi big2">{ini(b.n)}</span>
@@ -36,12 +35,12 @@ export default async function BankPage({ params }) {
         <Link className="btn" style={{ flex: 1, whiteSpace: 'nowrap', padding: '0 12px' }} href="/find">Check loan match</Link>
         <a className="btn g" style={{ flex: 1, whiteSpace: 'nowrap', padding: '0 12px' }} href={`https://www.${b.w}/`} rel="noopener">Official site ↗</a>
       </div>
-      <Ad />
       <h2>Documents usually needed</h2>
       <div className="prose">
         <ul>{c.docs.map(d => <li key={d}>{d}</li>)}</ul>
         <p>{c.score}</p>
       </div>
+      <Ad />
       <h2>Before you apply</h2>
       <div className="prose">
         <ul>

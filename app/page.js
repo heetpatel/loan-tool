@@ -4,20 +4,16 @@ import { BK, CTRY } from '@/lib/banks';
 import { Ad, QuizBanner, Sec } from '@/components/ui';
 import { EmiCalc } from '@/components/Calc';
 import { ContinueReading, TipOfDay } from '@/components/Recent';
-import SearchButton from '@/components/SearchButton';
 
 export default function Home() {
   return (
     <>
-      <Ad />
-      <section className="hi">
+      <section className="hi" style={{ marginTop: 18 }}>
         <p className="hey">Personal · Home · Car · Business loans</p>
-        <h1>Find your loan match in 60 seconds</h1>
-        <p className="hs2">Answer 6 quick questions. See your chances, estimated EMI and banks that fit you.</p>
-        <Link className="cta" href="/find">Check my loan match <span>›</span></Link>
-        <div className="trust"><span>✓ Free</span><span>✓ No documents</span><span>✓ {BK.length} banks, {CTRY.length} countries</span></div>
+        <h1>Take a quiz and check loan info in 60 seconds</h1>
+        <p className="hs2">Answer 6 quick questions to see an estimated EMI, your likely loan fit and banks in your country.</p>
+        <Link className="cta" href="/find">Check all loan info <span>›</span></Link>
       </section>
-      <SearchButton />
 
       <div className="tiles">
         {CATS.map(c => (
@@ -28,6 +24,14 @@ export default function Home() {
           </Link>
         ))}
       </div>
+
+      <div className="intro">
+        <h2>How Loan Tool helps you</h2>
+        <p>Before you apply for a loan, it helps to know three things: how much the EMI will be, whether it fits your income, and which banks offer the loan you need. Loan Tool puts these in one place with free calculators, plain-language guides and a directory of {BK.length} popular banks across {CTRY.length} countries.</p>
+        <p>We are not a lender and we never ask for documents. Everything here is general information to help you compare options before you speak to a bank.</p>
+      </div>
+
+      <Ad />
 
       <ContinueReading />
 
@@ -43,6 +47,13 @@ export default function Home() {
         <EmiCalc />
       </Sec>
 
+      <div className="intro">
+        <h2>What is a good EMI?</h2>
+        <p>A common rule of thumb is to keep all your EMIs together under about 40% of your monthly take-home income. A longer tenure lowers the EMI but raises the total interest, so compare the total payable, not just the monthly amount.</p>
+      </div>
+
+      <Ad size="s" />
+
       <Sec label="Trending guides" more={['/guides', 'See all ›']}>
         <div className="hs">
           {A.map(a => (
@@ -57,7 +68,6 @@ export default function Home() {
       </Sec>
 
       <TipOfDay />
-      <Ad size="s" />
       <QuizBanner />
 
       <Sec label="Free tools">
